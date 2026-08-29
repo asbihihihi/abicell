@@ -23,13 +23,13 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'] as int?,
-      name: json['name'] as String,
-      barcode: json['barcode'] as String,
-      description: json['description'] as String,
-      unit: json['unit'] as String,
-      stock: json['stock'] as int,
-      buyPrice: json['buyPrice'] as int,
-      sellPrice: json['sellPrice'] as int,
+      name: json['name'] as String? ?? '',
+      barcode: json['barcode'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      unit: json['unit'] as String? ?? '',
+      stock: json['stock'] as int? ?? 0,
+      buyPrice: json['buyPrice'] as int? ?? 0,
+      sellPrice: json['sellPrice'] as int? ?? 0,
     );
   }
 

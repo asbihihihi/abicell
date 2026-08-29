@@ -4,9 +4,9 @@ import 'receipt_page.dart';
 import 'database_helper.dart';
 
 class PaymentPage extends StatefulWidget {
-  final List<Product> cart;
+  final List<CartItem> cartItems;
 
-  const PaymentPage({super.key, required this.cart});
+  const PaymentPage({super.key, required this.cartItems});
 
   @override
   State<PaymentPage> createState() => _PaymentPageState();
@@ -22,33 +22,15 @@ class _PaymentPageState extends State<PaymentPage> {
 
   final String paymentMethod = "Cash";
 
-  Map<Product, int> groupedCart = {};
-
   @override
   void initState() {
     super.initState();
     calculateTotal();
-    groupCartItems();
   }
 
   void calculateTotal() {
-    for (var product in widget.cart) {
-      totalBill += product.sellPrice;
-    }
-  }
-
-  void groupCartItems() {
-    for (var product in widget.cart) {
-      var existingProduct = groupedCart.keys.firstWhere(
-        (p) => p.barcode == product.barcode,
-        orElse: () => product,
-      );
-
-      if (groupedCart.containsKey(existingProduct)) {
-        groupedCart[existingProduct] = groupedCart[existingProduct]! + 1;
-      } else {
-        groupedCart[product] = 1;
-      }
+    for (final item in widget.cartItems) {
+      totalBill += item.subtotal;
     }
   }
 
@@ -83,11 +65,8 @@ class _PaymentPageState extends State<PaymentPage> {
 
     setState(() => isSubmitting = true);
     try {
-      final items = groupedCart.entries
-          .map((entry) => CartItem(product: entry.key, quantity: entry.value))
-          .toList();
-      await DatabaseHelper.instance.completeCashSale(
-        items: items,
+      final sale = await DatabaseHelper.instance.completeCashSale(
+        items: widget.cartItems,
         totalAmount: totalBill,
         paidAmount: paidAmount,
         customer: customerController.text,
@@ -97,7 +76,7 @@ class _PaymentPageState extends State<PaymentPage> {
         context,
         MaterialPageRoute(
           builder: (_) => ReceiptPage(
-            cartItems: items
+            cartItems: widget.cartItems
                 .map(
                   (item) => {
                     'id': item.product.id,
@@ -107,11 +86,13 @@ class _PaymentPageState extends State<PaymentPage> {
                   },
                 )
                 .toList(),
-            totalAmount: totalBill,
-            moneyPaid: paidAmount,
-            changeAmount: paidAmount - totalBill,
-            customerName: customerController.text,
+            totalAmount: sale.totalAmount,
+            moneyPaid: sale.paidAmount,
+            changeAmount: sale.changeAmount,
+            customerName: sale.customer,
             paymentMethod: paymentMethod,
+            transactionId: sale.id,
+            transactionDate: sale.date,
           ),
         ),
       );

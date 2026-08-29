@@ -80,31 +80,31 @@ class TransactionDetailPage extends StatelessWidget {
             detailCard(
               icon: Icons.category_outlined,
               title: "Jenis",
-              value: transaction['type'] ?? "-",
+              value: transaction['type']?.toString() ?? "-",
             ),
 
             detailCard(
               icon: Icons.person_outline,
               title: "Customer",
-              value: transaction['customer'] ?? "-",
+              value: transaction['customer']?.toString() ?? "-",
             ),
 
             detailCard(
               icon: Icons.payments_outlined,
               title: "Metode",
-              value: transaction['method'] ?? "-",
+              value: transaction['method']?.toString() ?? "-",
             ),
 
             detailCard(
               icon: Icons.notes_outlined,
               title: "Catatan",
-              value: transaction['note'] ?? "-",
+              value: transaction['note']?.toString() ?? "-",
             ),
 
             detailCard(
               icon: Icons.access_time,
               title: "Tanggal",
-              value: transaction['date'] ?? "-",
+              value: transaction['date']?.toString() ?? "-",
             ),
           ],
         ),

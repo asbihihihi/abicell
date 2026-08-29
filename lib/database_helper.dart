@@ -103,7 +103,6 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [productId],
     );
-
   }
 
   // =========================
@@ -163,7 +162,7 @@ class DatabaseHelper {
     return await db.insert('transactions', data);
   }
 
-  Future<int> completeCashSale({
+  Future<CashSale> completeCashSale({
     required List<CartItem> items,
     required int totalAmount,
     required int paidAmount,
@@ -178,49 +177,71 @@ class DatabaseHelper {
 
     final db = await database;
     return db.transaction((txn) async {
-      final currentStock = <int, int>{};
+      final quantities = <int, int>{};
+      final productNames = <int, String>{};
       for (final item in items) {
         final productId = item.product.id;
         if (productId == null) {
           throw const SaleException('Produk tidak memiliki ID database.');
         }
+        if (item.quantity <= 0) {
+          throw const SaleException('Jumlah produk harus lebih dari nol.');
+        }
+        quantities[productId] = (quantities[productId] ?? 0) + item.quantity;
+        productNames[productId] = item.product.name;
+      }
+
+      for (final entry in quantities.entries) {
         final rows = await txn.query(
           'products',
           columns: ['stock'],
           where: 'id = ?',
-          whereArgs: [productId],
+          whereArgs: [entry.key],
           limit: 1,
         );
         final stock = rows.isEmpty ? 0 : (rows.first['stock'] as int? ?? 0);
-        if (stock < item.quantity) {
-          throw SaleException('Stok ${item.product.name} tidak mencukupi.');
+        if (stock < entry.value) {
+          throw SaleException(
+            'Stok ${productNames[entry.key] ?? 'produk'} tidak mencukupi.',
+          );
         }
-        currentStock[productId] = stock;
       }
 
-      for (final item in items) {
-        final productId = item.product.id;
-        if (productId == null) {
-          throw const SaleException('Produk tidak memiliki ID database.');
-        }
-        await txn.update(
-          'products',
-          {'stock': currentStock[productId]! - item.quantity},
-          where: 'id = ?',
-          whereArgs: [productId],
+      for (final entry in quantities.entries) {
+        final updatedRows = await txn.rawUpdate(
+          'UPDATE products SET stock = stock - ? '
+          'WHERE id = ? AND stock >= ?',
+          [entry.value, entry.key, entry.value],
         );
+        if (updatedRows != 1) {
+          throw SaleException(
+            'Stok ${productNames[entry.key] ?? 'produk'} tidak mencukupi.',
+          );
+        }
       }
 
-      return txn.insert('transactions', {
+      final date = DateTime.now().toIso8601String();
+      final normalizedCustomer = customer.trim().isEmpty
+          ? 'Umum'
+          : customer.trim();
+      final transactionId = await txn.insert('transactions', {
         'title': 'Pembelian Barang',
         'type': 'Barang',
         'amount': totalAmount,
         'method': 'Cash',
-        'date': DateTime.now().toIso8601String(),
-        'customer': customer.trim().isEmpty ? 'Umum' : customer.trim(),
+        'date': date,
+        'customer': normalizedCustomer,
         'paidAmount': paidAmount,
         'changeAmount': paidAmount - totalAmount,
       });
+      return CashSale(
+        id: transactionId,
+        totalAmount: totalAmount,
+        paidAmount: paidAmount,
+        changeAmount: paidAmount - totalAmount,
+        customer: normalizedCustomer,
+        date: date,
+      );
     });
   }
 
@@ -263,4 +284,22 @@ class SaleException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class CashSale {
+  final int id;
+  final int totalAmount;
+  final int paidAmount;
+  final int changeAmount;
+  final String customer;
+  final String date;
+
+  const CashSale({
+    required this.id,
+    required this.totalAmount,
+    required this.paidAmount,
+    required this.changeAmount,
+    required this.customer,
+    required this.date,
+  });
 }

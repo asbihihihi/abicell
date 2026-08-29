@@ -13,6 +13,8 @@ class ReceiptPage extends StatelessWidget {
 
   final String customerName;
   final String paymentMethod;
+  final int transactionId;
+  final String transactionDate;
 
   const ReceiptPage({
     super.key,
@@ -22,17 +24,17 @@ class ReceiptPage extends StatelessWidget {
     required this.changeAmount,
     this.customerName = "Umum",
     this.paymentMethod = "Cash",
+    required this.transactionId,
+    required this.transactionDate,
   });
 
   Future<Uint8List> _generatePdf(PdfPageFormat format) async {
     final pdf = pw.Document();
 
-    final String receiptCode =
-        "TRX-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}";
-
+    final String receiptCode = 'TRX-$transactionId';
     final String formattedDate = DateFormat(
       'dd MMM yyyy, HH:mm',
-    ).format(DateTime.now());
+    ).format(DateTime.tryParse(transactionDate) ?? DateTime.now());
 
     final currencyFormat = NumberFormat.currency(
       locale: 'id_ID',

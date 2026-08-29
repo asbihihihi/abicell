@@ -146,19 +146,15 @@ class _CashierPageState extends State<CashierPage> {
     );
   }
 
-  List<Product> getCartList() {
-    List<Product> list = [];
-
-    cart.forEach((key, value) {
-      final Product prod = value['product'];
-      final int qty = value['qty'];
-
-      for (int i = 0; i < qty; i++) {
-        list.add(prod);
-      }
-    });
-
-    return list;
+  List<CartItem> getCartItems() {
+    return cart.values
+        .map(
+          (value) => CartItem(
+            product: value['product'] as Product,
+            quantity: value['qty'] as int,
+          ),
+        )
+        .toList();
   }
 
   @override
@@ -196,7 +192,7 @@ class _CashierPageState extends State<CashierPage> {
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                   ),
                 ],
@@ -295,7 +291,7 @@ class _CashierPageState extends State<CashierPage> {
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 10,
                         ),
                       ],
@@ -419,8 +415,9 @@ class _CashierPageState extends State<CashierPage> {
                                   final completed = await Navigator.push<bool>(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          PaymentPage(cart: getCartList()),
+                                      builder: (_) => PaymentPage(
+                                        cartItems: getCartItems(),
+                                      ),
                                     ),
                                   );
                                   if (completed == true && mounted) {
