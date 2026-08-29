@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
 
       onCreate: _createDB,
 
@@ -44,6 +44,16 @@ class DatabaseHelper {
               date TEXT
             )
           ''');
+        }
+
+        if (oldVersion < 4) {
+          await db.execute('ALTER TABLE transactions ADD COLUMN customer TEXT');
+          await db.execute(
+            'ALTER TABLE transactions ADD COLUMN paidAmount INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE transactions ADD COLUMN changeAmount INTEGER',
+          );
         }
       },
     );
@@ -70,9 +80,12 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT,
         type TEXT,
-        amount INTEGER,
-        method TEXT,
-        date TEXT
+              amount INTEGER,
+              method TEXT,
+              date TEXT,
+              customer TEXT,
+              paidAmount INTEGER,
+              changeAmount INTEGER
       )
     ''');
   }
@@ -84,14 +97,13 @@ class DatabaseHelper {
   Future<void> updateProductStock(int productId, int newStock) async {
     final db = await database;
 
-    int count = await db.update(
+    await db.update(
       'products',
       {'stock': newStock},
       where: 'id = ?',
       whereArgs: [productId],
     );
 
-    print("Update berhasil untuk ID: $productId. Baris terupdate: $count");
   }
 
   // =========================
@@ -151,7 +163,66 @@ class DatabaseHelper {
     return await db.insert('transactions', data);
   }
 
-  
+  Future<int> completeCashSale({
+    required List<CartItem> items,
+    required int totalAmount,
+    required int paidAmount,
+    required String customer,
+  }) async {
+    if (items.isEmpty) {
+      throw const SaleException('Keranjang kosong.');
+    }
+    if (paidAmount < totalAmount) {
+      throw const SaleException('Uang pembayaran kurang.');
+    }
+
+    final db = await database;
+    return db.transaction((txn) async {
+      final currentStock = <int, int>{};
+      for (final item in items) {
+        final productId = item.product.id;
+        if (productId == null) {
+          throw const SaleException('Produk tidak memiliki ID database.');
+        }
+        final rows = await txn.query(
+          'products',
+          columns: ['stock'],
+          where: 'id = ?',
+          whereArgs: [productId],
+          limit: 1,
+        );
+        final stock = rows.isEmpty ? 0 : (rows.first['stock'] as int? ?? 0);
+        if (stock < item.quantity) {
+          throw SaleException('Stok ${item.product.name} tidak mencukupi.');
+        }
+        currentStock[productId] = stock;
+      }
+
+      for (final item in items) {
+        final productId = item.product.id;
+        if (productId == null) {
+          throw const SaleException('Produk tidak memiliki ID database.');
+        }
+        await txn.update(
+          'products',
+          {'stock': currentStock[productId]! - item.quantity},
+          where: 'id = ?',
+          whereArgs: [productId],
+        );
+      }
+
+      return txn.insert('transactions', {
+        'title': 'Pembelian Barang',
+        'type': 'Barang',
+        'amount': totalAmount,
+        'method': 'Cash',
+        'date': DateTime.now().toIso8601String(),
+        'customer': customer.trim().isEmpty ? 'Umum' : customer.trim(),
+        'paidAmount': paidAmount,
+        'changeAmount': paidAmount - totalAmount,
+      });
+    });
+  }
 
   // =========================
   // READ ALL TRANSACTIONS
@@ -162,7 +233,7 @@ class DatabaseHelper {
 
     return await db.query('transactions', orderBy: 'id DESC');
   }
-  
+
   // =========================
   // SEARCH PRODUCT BY BARCODE
   // =========================
@@ -183,4 +254,13 @@ class DatabaseHelper {
       return null;
     }
   }
+}
+
+class SaleException implements Exception {
+  final String message;
+
+  const SaleException(this.message);
+
+  @override
+  String toString() => message;
 }

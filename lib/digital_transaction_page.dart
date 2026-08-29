@@ -6,12 +6,10 @@ class DigitalTransactionPage extends StatefulWidget {
   const DigitalTransactionPage({super.key});
 
   @override
-  State<DigitalTransactionPage> createState() =>
-      _DigitalTransactionPageState();
+  State<DigitalTransactionPage> createState() => _DigitalTransactionPageState();
 }
 
-class _DigitalTransactionPageState
-    extends State<DigitalTransactionPage> {
+class _DigitalTransactionPageState extends State<DigitalTransactionPage> {
   final customerController = TextEditingController();
 
   final amountController = TextEditingController();
@@ -33,13 +31,10 @@ class _DigitalTransactionPageState
 
   // SIMPAN TRANSAKSI
   Future<void> saveTransaction() async {
-    if (customerController.text.isEmpty ||
-        amountController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Data belum lengkap"),
-        ),
-      );
+    if (customerController.text.isEmpty || amountController.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Data belum lengkap")));
 
       return;
     }
@@ -53,9 +48,7 @@ class _DigitalTransactionPageState
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Transaksi berhasil disimpan"),
-      ),
+      const SnackBar(content: Text("Transaksi berhasil disimpan")),
     );
 
     customerController.clear();
@@ -84,9 +77,7 @@ class _DigitalTransactionPageState
           ),
         ),
 
-        iconTheme: const IconThemeData(
-          color: Color(0xff0F172A),
-        ),
+        iconTheme: const IconThemeData(color: Color(0xff0F172A)),
       ),
 
       body: SingleChildScrollView(
@@ -103,18 +94,14 @@ class _DigitalTransactionPageState
 
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [
-                    Color(0xff1E3A8A),
-                    Color(0xff2563EB),
-                  ],
+                  colors: [Color(0xff1E3A8A), Color(0xff2563EB)],
                 ),
 
                 borderRadius: BorderRadius.circular(28),
               ),
 
               child: const Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
                   Icon(
@@ -140,10 +127,7 @@ class _DigitalTransactionPageState
                   Text(
                     "Catat transaksi transfer,\nE-Wallet, tarik tunai dan lainnya",
 
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 15),
                   ),
                 ],
               ),
@@ -155,38 +139,27 @@ class _DigitalTransactionPageState
             const Text(
               "Jenis Transaksi",
 
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
 
             const SizedBox(height: 10),
 
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
 
               decoration: BoxDecoration(
                 color: Colors.white,
 
-                borderRadius:
-                    BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(20),
               ),
 
               child: DropdownButtonFormField(
                 value: selectedType,
 
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                ),
+                decoration: const InputDecoration(border: InputBorder.none),
 
                 items: transactionTypes.map((type) {
-                  return DropdownMenuItem(
-                    value: type,
-                    child: Text(type),
-                  );
+                  return DropdownMenuItem(value: type, child: Text(type));
                 }).toList(),
 
                 onChanged: (value) {
@@ -234,12 +207,10 @@ class _DigitalTransactionPageState
 
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      const Color(0xff1E3A8A),
+                  backgroundColor: const Color(0xff1E3A8A),
 
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                 ),
 
@@ -270,9 +241,7 @@ class _DigitalTransactionPageState
     bool isNumber = false,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
 
       decoration: BoxDecoration(
         color: Colors.white,
@@ -283,22 +252,16 @@ class _DigitalTransactionPageState
       child: TextField(
         controller: controller,
 
-        keyboardType: isNumber
-            ? TextInputType.number
-            : TextInputType.text,
+        keyboardType: isNumber ? TextInputType.number : TextInputType.text,
 
         decoration: InputDecoration(
           border: InputBorder.none,
 
           hintText: hint,
 
-          icon: Icon(
-            icon,
-            color: const Color(0xff1E3A8A),
-          ),
+          icon: Icon(icon, color: const Color(0xff1E3A8A)),
         ),
       ),
     );
   }
 }
-

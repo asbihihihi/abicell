@@ -4,7 +4,6 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
 import 'dart:typed_data';
-import 'database_helper.dart';
 
 class ReceiptPage extends StatelessWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -242,37 +241,10 @@ class ReceiptPage extends StatelessWidget {
                   backgroundColor: const Color(0xff1E3A8A),
                 ),
 
-                onPressed: () async {
-                  try {
-                    for (var item in cartItems) {
-                      int? id = item['id'];
-                      int? qty = item['quantity'];
-                      int? stock = item['stock'];
-
-                      if (id != null && qty != null && stock != null) {
-                        await DatabaseHelper.instance.updateProductStock(
-                          id,
-                          stock - qty,
-                        );
-                      }
-                    }
-
-                    if (context.mounted) {
-                      Navigator.popUntil(context, (route) => route.isFirst);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Transaksi Sukses!"),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    debugPrint("Error: $e");
-                  }
-                },
+                onPressed: () => Navigator.pop(context, true),
 
                 child: const Text(
-                  "Selesaikan Transaksi",
+                  "Kembali ke Kasir",
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,

@@ -18,8 +18,9 @@ class _PaymentPageState extends State<PaymentPage> {
 
   int totalBill = 0;
   int change = 0;
+  bool isSubmitting = false;
 
-  String paymentMethod = "Cash";
+  final String paymentMethod = "Cash";
 
   Map<Product, int> groupedCart = {};
 
@@ -76,14 +77,63 @@ class _PaymentPageState extends State<PaymentPage> {
     super.dispose();
   }
 
-  Future<void> saveTransaction() async {
-    await DatabaseHelper.instance.insertTransaction({
-      'title': 'Pembelian Barang',
-      'type': paymentMethod,
-      'amount': totalBill,
-      'method': paymentMethod,
-      'date': DateTime.now().toString(),
-    });
+  Future<void> completeSale() async {
+    final paidAmount = int.tryParse(cashController.text.trim()) ?? 0;
+    if (paidAmount < totalBill) return;
+
+    setState(() => isSubmitting = true);
+    try {
+      final items = groupedCart.entries
+          .map((entry) => CartItem(product: entry.key, quantity: entry.value))
+          .toList();
+      await DatabaseHelper.instance.completeCashSale(
+        items: items,
+        totalAmount: totalBill,
+        paidAmount: paidAmount,
+        customer: customerController.text,
+      );
+      if (!mounted) return;
+      final completed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReceiptPage(
+            cartItems: items
+                .map(
+                  (item) => {
+                    'id': item.product.id,
+                    'name': item.product.name,
+                    'sellPrice': item.product.sellPrice,
+                    'quantity': item.quantity,
+                  },
+                )
+                .toList(),
+            totalAmount: totalBill,
+            moneyPaid: paidAmount,
+            changeAmount: paidAmount - totalBill,
+            customerName: customerController.text,
+            paymentMethod: paymentMethod,
+          ),
+        ),
+      );
+      if (completed == true && mounted) Navigator.pop(context, true);
+    } on SaleException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message), backgroundColor: Colors.red),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Transaksi gagal disimpan.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
+    }
   }
 
   @override
@@ -158,18 +208,15 @@ class _PaymentPageState extends State<PaymentPage> {
                   ),
                   const SizedBox(height: 8),
 
-                  Row(
-                    children: [
-                      paymentButton("Cash"),
-                      paymentButton("QRIS"),
-                      paymentButton("Debt"),
-                    ],
+                  const Text(
+                    'Cash',
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
 
                   const SizedBox(height: 20),
 
                   // CASH INPUT ONLY CASH
-                  if (paymentMethod == "Cash") ...[
+                  ...[
                     TextField(
                       controller: cashController,
                       keyboardType: TextInputType.number,
@@ -207,76 +254,16 @@ class _PaymentPageState extends State<PaymentPage> {
               height: 56,
               child: ElevatedButton(
                 onPressed:
-                    (paymentMethod == "Cash" &&
-                        (cashController.text.isEmpty || change < 0))
+                    isSubmitting || cashController.text.isEmpty || change < 0
                     ? null
-                    : () async {
-                        await saveTransaction();
-
-                        List<Map<String, dynamic>> formattedCartItems = [];
-
-                        groupedCart.forEach((product, qty) {
-                          formattedCartItems.add({
-                            'id': product.id,
-                            'name': product.name,
-                            'sellPrice': product.sellPrice,
-                            'quantity': qty,
-                            'stock': product.stock,
-                          });
-                        });
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ReceiptPage(
-                              cartItems: formattedCartItems,
-                              totalAmount: totalBill,
-
-                              moneyPaid: paymentMethod == "Cash"
-                                  ? (int.tryParse(cashController.text) ?? 0)
-                                  : totalBill,
-
-                              changeAmount: change,
-                              customerName: customerController.text,
-                              paymentMethod: paymentMethod,
-                            ),
-                          ),
-                        );
-                      },
-                child: const Text("Selesaikan Transaksi"),
+                    : completeSale,
+                child: Text(
+                  isSubmitting ? 'Menyimpan...' : 'Selesaikan Transaksi',
+                ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget paymentButton(String type) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() => paymentMethod = type);
-        },
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: paymentMethod == type
-                ? const Color(0xff1E3A8A)
-                : Colors.grey[200],
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Center(
-            child: Text(
-              type,
-              style: TextStyle(
-                color: paymentMethod == type ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

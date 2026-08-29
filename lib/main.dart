@@ -597,7 +597,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
               const SizedBox(width: 40),
 
-navItem(Icons.receipt_long, "Riwayat", _selectedIndex == 2, () {
+              navItem(Icons.receipt_long, "Riwayat", _selectedIndex == 2, () {
                 _onItemTapped(2);
 
                 Navigator.push(

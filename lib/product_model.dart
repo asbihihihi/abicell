@@ -48,5 +48,11 @@ class Product {
   }
 }
 
-// Ini adalah List global dummy sementara yang kamu miliki sebelumnya
-List<Product> productList = [];
+class CartItem {
+  final Product product;
+  final int quantity;
+
+  const CartItem({required this.product, required this.quantity});
+
+  int get subtotal => product.sellPrice * quantity;
+}

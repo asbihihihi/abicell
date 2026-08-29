@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'product_model.dart';
 import 'payment_page.dart';
 import 'barcode_scanner_page.dart';
+import 'database_helper.dart';
 
 class CashierPage extends StatefulWidget {
   const CashierPage({super.key});
@@ -13,12 +14,37 @@ class CashierPage extends StatefulWidget {
 class _CashierPageState extends State<CashierPage> {
   final TextEditingController searchC = TextEditingController();
   List<Product> filteredProducts = [];
+  List<Product> products = [];
   Map<String, Map<String, dynamic>> cart = {};
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    filteredProducts = productList;
+    loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    try {
+      final data = await DatabaseHelper.instance.readAllProducts();
+      if (!mounted) return;
+      setState(() {
+        products = data;
+        filteredProducts = _filterProducts(searchC.text);
+        isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  List<Product> _filterProducts(String keyword) {
+    final query = keyword.trim().toLowerCase();
+    if (query.isEmpty) return List<Product>.from(products);
+    return products.where((product) {
+      return product.name.toLowerCase().contains(query) ||
+          product.barcode.toLowerCase().contains(query);
+    }).toList();
   }
 
   // =========================
@@ -26,18 +52,21 @@ class _CashierPageState extends State<CashierPage> {
   // =========================
   void searchProduct(String keyword) {
     setState(() {
-      filteredProducts = productList.where((product) {
-        return product.name.toLowerCase().contains(keyword.toLowerCase());
-      }).toList();
+      filteredProducts = _filterProducts(keyword);
     });
   }
 
   // =========================
   // SCAN HANDLER
   // =========================
-  void handleScan(String barcode) {
+  Future<void> handleScan(String barcode) async {
+    if (barcode.trim().isEmpty) {
+      showSnackBar('Barcode kosong', Colors.orange);
+      return;
+    }
+    await loadProducts();
     try {
-      final product = productList.firstWhere((p) => p.barcode == barcode);
+      final product = products.firstWhere((p) => p.barcode == barcode.trim());
 
       addToCart(product);
 
@@ -167,7 +196,7 @@ class _CashierPageState extends State<CashierPage> {
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                   ),
                 ],
@@ -195,7 +224,7 @@ class _CashierPageState extends State<CashierPage> {
                       );
 
                       if (result != null) {
-                        handleScan(result);
+                        await handleScan(result);
                       }
                     },
                     child: Container(
@@ -226,7 +255,7 @@ class _CashierPageState extends State<CashierPage> {
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 10,
                         ),
                       ],
@@ -266,7 +295,7 @@ class _CashierPageState extends State<CashierPage> {
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 10,
                         ),
                       ],
@@ -386,14 +415,18 @@ class _CashierPageState extends State<CashierPage> {
                         ElevatedButton(
                           onPressed: cart.isEmpty
                               ? null
-                              : () {
-                                  Navigator.push(
+                              : () async {
+                                  final completed = await Navigator.push<bool>(
                                     context,
                                     MaterialPageRoute(
                                       builder: (_) =>
                                           PaymentPage(cart: getCartList()),
                                     ),
                                   );
+                                  if (completed == true && mounted) {
+                                    setState(cart.clear);
+                                    await loadProducts();
+                                  }
                                 },
                           child: const Text("Bayar"),
                         ),
